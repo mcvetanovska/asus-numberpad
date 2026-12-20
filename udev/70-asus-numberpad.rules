@@ -1,0 +1,19 @@
+# asus-numberpad: give the user who is logged in at this laptop access to
+# exactly the three device nodes the NumberPad driver needs, and nothing else.
+#
+# TAG+="uaccess" asks systemd-logind to add an ACL for the user of the active
+# local session (it is removed when they log out or switch user). This file
+# must sort before 73-seat-late.rules, hence the "70-" prefix.
+
+# 1. The touchpad's evdev node, so we can read finger positions (and grab it
+#    while NumberPad mode is on). Matches this touchpad by its exact name only;
+#    keyboards and other input devices stay root-only.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="ASUE140A:00 04F3:3134 Touchpad", TAG+="uaccess"
+
+# 2. The touchpad's hidraw node, used to send the "backlight on/off" feature
+#    report. Matches the HID device by bus:vendor:product (0018 = i2c, ELAN 04F3:3134).
+SUBSYSTEM=="hidraw", KERNELS=="0018:04F3:3134.*", TAG+="uaccess"
+
+# 3. /dev/uinput, used to create the virtual keypad that types the digits.
+#    (Same rule that Steam and other game-controller software ship.)
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

@@ -1,0 +1,32 @@
+[Unit]
+Description=ASUS NumberPad touchpad driver (user space)
+Documentation=file://@REPO@/README.md
+# Start with the graphical session, so the desktop is there to receive keys.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+ExecStart=/usr/bin/python3 -m numberpad
+# If the touchpad goes away (e.g. after suspend) or access isn't granted yet,
+# exit and try again a moment later.
+Restart=on-failure
+RestartSec=3
+
+# Sandboxing. In a *user* service systemd can only use options built on
+# seccomp and no_new_privs; namespace options (ProtectSystem=, ProtectHome=,
+# PrivateNetwork=...) need user namespaces, which Ubuntu restricts, so they
+# would be silently skipped and are left out on purpose.
+NoNewPrivileges=yes
+# No network: only local (AF_UNIX) sockets may be created.
+RestrictAddressFamilies=AF_UNIX
+# Only the system calls an ordinary service needs (ioctl, read, write, ...).
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+LockPersonality=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=graphical-session.target
